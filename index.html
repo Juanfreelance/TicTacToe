@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe Game</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #f9ca24);
+            background-size: 400% 400%;
+            animation: gradientShift 10s ease infinite;
+            color: #fff;
+        }
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        h1 {
+            margin-bottom: 20px;
+            font-size: 3em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            color: #fff;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 120px);
+            grid-template-rows: repeat(3, 120px);
+            gap: 10px;
+            perspective: 1000px;
+        }
+        .cell {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(145deg, #ffffff, #e6e6e6);
+            border: none;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            transform-style: preserve-3d;
+        }
+        .cell:hover {
+            transform: translateY(-10px) rotateX(10deg);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.4);
+            background: linear-gradient(145deg, #f0f0f0, #d0d0d0);
+        }
+        .cell.clicked {
+            animation: popIn 0.5s ease;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .cell.x {
+            color: #ff6b6b; /* Warna X default */
+        }
+        .cell.o {
+            color: #4ecdc4; /* Warna O default */
+        }
+        .bw-mode .cell.x {
+            color: #000; /* Hitam untuk X */
+        }
+        .bw-mode .cell.o {
+            color: #fff; /* Putih untuk O */
+        }
+        .message {
+            margin-top: 20px;
+            font-size: 1.5em;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        button {
+            margin: 10px;
+            padding: 12px 24px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            color: #fff;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.4);
+            background: linear-gradient(45deg, #4ecdc4, #ff6b6b);
+        }
+        .mode-buttons {
+            display: flex;
+            gap: 15px;
+        }
+        .symbol-buttons {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            display: none;
+            z-index: 10;
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .overlay-content {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 3em;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            animation: zoomIn 0.5s ease;
+        }
+        @keyframes zoomIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <h1>Tic-Tac-Toe</h1>
+    <div class="mode-buttons">
+        <button id="pvp">Player vs Player</button>
+        <button id="pvb">Player vs Bot</button>
+    </div>
+    <div class="symbol-buttons" id="symbolButtons">
+        <p>Player 1, choose your symbol:</p>
+        <button id="chooseX">X</button>
+        <button id="chooseO">O</button>
+    </div>
+    <div class="board" id="board">
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+    </div>
+    <div class="message" id="message">Select mode to start</div>
+    <button id="reset">Reset Game</button>
+    <button id="toggleColors">Toggle Colors</button>
+    <div class="overlay" id="overlay">
+        <div class="overlay-content" id="overlay-message"></div>
+    </div>
+
+    <script>
+        const board = document.getElementById('board');
+        const cells = document.querySelectorAll('.cell');
+        const message = document.getElementById('message');
+        const resetButton = document.getElementById('reset');
+        const toggleColorsButton = document.getElementById('toggleColors');
+        const pvpButton = document.getElementById('pvp');
+        const pvbButton = document.getElementById('pvb');
+        const symbolButtons = document.getElementById('symbolButtons');
+        const chooseXButton = document.getElementById('chooseX');
+        const chooseOButton = document.getElementById('chooseO');
+        const overlay = document.getElementById('overlay');
+        const overlayMessage = document.getElementById('overlay-message');
+
+        let currentPlayer = 'X';
+        let gameActive = false;
+        let gameState = ['', '', '', '', '', '', '', '', ''];
+        let isVsBot = false;
+        let isBWMode = false;
+        let player1Symbol = 'X'; // Default
+
+        const winningConditions = [
+            [0, 1, 2],
+            [3, 4, 5],
+            [6, 7, 8],
+            [0, 3, 6],
+            [1, 4, 7],
+            [2, 5, 8],
+            [0, 4, 8],
+            [2, 4, 6]
+        ];
+
+        function handleCellClick(event) {
+            if (!gameActive) return;
+            const clickedCell = event.target;
+            const clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'));
+
+            if (gameState[clickedCellIndex] !== '' || !gameActive) {
+                return;
+            }
+
+            gameState[clickedCellIndex] = currentPlayer;
+            clickedCell.textContent = currentPlayer;
+            clickedCell.classList.add('clicked');
+            if (currentPlayer === 'X') {
+                clickedCell.classList.add('x');
+            } else {
+                clickedCell.classList.add('o');
+            }
+
+            checkResult();
+
+            if (isVsBot && gameActive && currentPlayer === 'O') {
+                setTimeout(botMove, 800);
+            }
+        }
+
+        function botMove() {
+            const bestMove = getBestMove();
+            if (bestMove !== -1) {
+                gameState[bestMove] = 'O';
+                cells[bestMove].textContent = 'O';
+                cells[bestMove].classList.add('clicked', 'o');
+                checkResult();
+            }
+        }
+
+        function getBestMove() {
+            let bestScore = -Infinity;
+            let move = -1;
+            for (let i = 0; i < 9; i++) {
+                if (gameState[i] === '') {
+                    gameState[i] = 'O';
+                    let score = minimax(gameState, 0, false);
+                    gameState[i] = '';
+                    if (score > bestScore) {
+                        bestScore = score;
+                        move = i;
+                    }
+                }
+            }
+            return move;
+        }
+
+        function minimax(board, depth, isMaximizing) {
+            const result = checkWinner();
+            if (result !== null) {
+                return result;
+            }
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = 'O';
+                        let score = minimax(board, depth + 1, false);
+                        board[i] = '';
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = 'X';
+                        let score = minimax(board, depth + 1, true);
+                        board[i] = '';
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        function checkWinner() {
+            for (let condition of winningConditions) {
+                const [a, b, c] = condition;
+                if (gameState[a] && gameState[a] === gameState[b] && gameState[a] === gameState[c]) {
+                    return gameState[a] === 'O' ? 10 : -10;
+                }
+            }
+            if (!gameState.includes('')) return 0;
+            return null;
+        }
+
+        function checkResult() {
+            let roundWon = false;
+            let winner = '';
+            for (let i = 0; i < winningConditions.length; i++) {
+                const winCondition = winningConditions[i];
+                let a = gameState[winCondition[0]];
+                let b = gameState[winCondition[1]];
+                let c = gameState[winCondition[2]];
+                if (a === '' || b === '' || c === '') {
+                    continue;
+                }
+                if (a === b && b === c) {
+                    roundWon = true;
+                    winner = a;
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                const resultText = `Player ${winner} wins!`;
+                showOverlay(resultText);
+                gameActive = false;
+                return;
+            }
+
+            let roundDraw = !gameState.includes('');
+            if (roundDraw) {
+                showOverlay('Draw!');
+                gameActive = false;
+                return;
+            }
+
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            message.textContent = `Player ${currentPlayer}'s turn`;
+        }
+
+        function showOverlay(text) {
+            overlayMessage.textContent = text;
+            overlay.style.display = 'flex';
+            setTimeout(() => {
+                overlay.style.display = 'none';
+            }, 4000);
+        }
+
+        function resetGame() {
+            gameActive = false;
+            currentPlayer = 'X';
+            gameState = ['', '', '', '', '', '', '', '', ''];
+            message.textContent = 'Select mode to start';
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.classList.remove('clicked', 'x', 'o');
+            });
+            isVsBot = false;
+            overlay.style.display = 'none';
+            symbolButtons.style.display = 'none';
+        }
+
+        function startPVP() {
+            resetGame();
+            symbolButtons.style.display = 'flex';
+            message.textContent = 'Player 1, choose your symbol!';
+        }
+
+        function chooseSymbol(symbol) {
+            player1Symbol = symbol;
+            currentPlayer = player1Symbol;
+            gameActive = true;
+            isVsBot = false;
+            symbolButtons.style.display = 'none';
+            message.textContent = `Player ${currentPlayer}'s turn`;
+        }
+
+        function startPVB() {
+            resetGame();
+            gameActive = true;
+            isVsBot = true;
+            message.textContent = `Player ${currentPlayer}'s turn`;
+        }
+
+        function toggleColors() {
+            isBWMode = !isBWMode;
+            if (isBWMode) {
+                board.classList.add('bw-mode');
+            } else {
+                board.classList.remove('bw-mode');
+            }
+        }
+
+        cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+        resetButton.addEventListener('click', resetGame);
+        toggleColorsButton.addEventListener('click', toggleColors);
+        pvpButton.addEventListener('click', startPVP);
+        pvbButton.addEventListener('click', startPVB);
+        chooseXButton.addEventListener('click', () => chooseSymbol('X'));
+        chooseOButton.addEventListener('click', () => chooseSymbol('O'));
+    </script>
+</body>
+</html>
